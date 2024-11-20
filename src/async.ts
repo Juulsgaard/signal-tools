@@ -21,7 +21,7 @@ export function debouncedSignal<T>(
     const value = inputSignal();
     const timeout = setTimeout(() => output.set(value), delay);
     onDestroy(() => clearTimeout(timeout));
-  }, {allowSignalWrites: true, injector: options?.injector});
+  }, {injector: options?.injector});
 
   return output;
 }
@@ -61,7 +61,7 @@ export function throttledSignal<T>(
       timeout = undefined;
     }, delay);
 
-  }, {allowSignalWrites: true, injector: options?.injector});
+  }, {injector: options?.injector});
 
   const onDestroy = options?.injector?.get(DestroyRef) ?? inject(DestroyRef);
   onDestroy.onDestroy(() => clearTimeout(timeout));
@@ -121,7 +121,7 @@ export function debouncedThrottledSignal<T extends string | undefined>(
       longTimeout = undefined;
     }, throttleDelay);
 
-  }, {allowSignalWrites: true, injector: options?.injector});
+  }, {injector: options?.injector});
 
   const onDestroy = options?.injector?.get(DestroyRef) ?? inject(DestroyRef);
   onDestroy.onDestroy(() => clearTimeout(longTimeout));
@@ -189,7 +189,7 @@ export function searchSignal<T extends string | undefined>(
       longTimeout = undefined;
     }, throttleDelay);
 
-  }, {allowSignalWrites: true, injector: options?.injector});
+  }, {injector: options?.injector});
 
   const onDestroy = options?.injector?.get(DestroyRef) ?? inject(DestroyRef);
   onDestroy.onDestroy(() => clearTimeout(longTimeout));
