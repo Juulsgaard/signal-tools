@@ -112,5 +112,7 @@ const compiled = valueRequestState as typeof valueRequestState & AltConstructors
 
 compiled.writable = writableRequestState;
 compiled.error = errorRequestState;
+compiled.loading = loadingRequestState;
+compiled.empty = emptyRequestState;
 
 export const requestState = compiled;
