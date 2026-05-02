@@ -13,7 +13,7 @@ export function debouncedSignal<T>(
   options?: { injector?: Injector }
 ): Signal<T> {
 
-  if (options?.injector) assertInInjectionContext(debouncedSignal);
+  if (!options?.injector) assertInInjectionContext(debouncedSignal);
 
   const output = signal(inputSignal());
 
@@ -39,7 +39,7 @@ export function throttledSignal<T>(
   options?: { injector?: Injector, emitLeading?: boolean }
 ): Signal<T> {
 
-  if (options?.injector) assertInInjectionContext(throttledSignal);
+  if (!options?.injector) assertInInjectionContext(throttledSignal);
 
   const output = signal(inputSignal());
 
@@ -84,7 +84,7 @@ export function debouncedThrottledSignal<T extends string | undefined>(
   options?: { injector?: Injector }
 ): Signal<T> {
 
-  if (options?.injector) assertInInjectionContext(debouncedThrottledSignal);
+  if (!options?.injector) assertInInjectionContext(debouncedThrottledSignal);
 
   const output = signal(inputSignal());
 
@@ -144,7 +144,7 @@ export function searchSignal<T extends string | undefined>(
   options?: { injector?: Injector }
 ): Signal<T> {
 
-  if (options?.injector) assertInInjectionContext(searchSignal);
+  if (!options?.injector) assertInInjectionContext(searchSignal);
 
   const query = signal(inputSignal());
 
