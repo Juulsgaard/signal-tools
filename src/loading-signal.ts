@@ -1,7 +1,7 @@
 import {assertInInjectionContext, DestroyRef, inject, Injector, signal, Signal} from "@angular/core";
+import {toSignal} from "@angular/core/rxjs-interop";
 import {ILoadingState, IValueLoadingState} from "@juulsgaard/rxjs-tools";
 import {Subscribable} from "rxjs";
-import {toSignal} from "@angular/core/rxjs-interop";
 import {Mutable, parseError} from "@juulsgaard/ts-tools";
 
 interface LoadingSignalProps {
