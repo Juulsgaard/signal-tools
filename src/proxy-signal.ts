@@ -19,7 +19,7 @@ export type ProxySignal<T> = WritableSignal<T> & {
 export function proxySignal<T, TOut>(
   signal: WritableSignal<T>,
   getter: (value: T) => TOut,
-  setter: (value: TOut, setError?: (e: Error | string | undefined) => void) => T,
+  setter: (value: TOut, setError: (e: Error | string | undefined) => void) => T,
   options?: NoInfer<ProxySignalOptions<TOut>>
 ): ProxySignal<TOut> {
 
@@ -37,11 +37,14 @@ export function proxySignal<T, TOut>(
         parserError = e == null ? undefined : parseError(e)
       };
 
-      const mapped = setter(value, setError);
-      signal.set(mapped);
-      error.set(parserError);
-
-      rawSet(value);
+      try {
+        const mapped = setter(value, setError);
+        signal.set(mapped);
+        error.set(parserError);
+        rawSet(value);
+      } catch (e) {
+        error.set(parseError(e));
+      }
     }
   });
 
