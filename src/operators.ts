@@ -1,4 +1,5 @@
 import {computed, linkedSignal, Signal, WritableSignal} from "@angular/core";
+import {parseError} from "@juulsgaard/ts-tools";
 
 /**
  * Create a signal containing the last 2 values emitted by the input signal
@@ -29,10 +30,28 @@ export function proxySignal<T, TOut>(
   signal: WritableSignal<T>,
   getter: (value: T) => TOut,
   setter: (value: TOut) => T
-): WritableSignal<TOut> {
+): ProxySignal<TOut> {
 
   const output = linkedSignal(() => getter(signal()));
-  output.set = (value) => signal.set(setter(value));
-  return output;
 
+  const error = linkedSignal({
+    source: signal,
+    computation: () => undefined as Error | undefined
+  });
+
+  output.set = (value) => {
+    try {
+      signal.set(setter(value));
+    } catch (e) {
+      error.set(parseError(e));
+    }
+  };
+
+  (output as any).error = error.asReadonly();
+
+  return output as ProxySignal<TOut>;
+}
+
+export type ProxySignal<T> = WritableSignal<T> & {
+  readonly error: Signal<Error|undefined>
 }
