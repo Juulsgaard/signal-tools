@@ -1,6 +1,7 @@
 import {first, Observable, Observer, Subscribable, Unsubscribable} from "rxjs";
-import {Signal} from "@angular/core";
-import {parseError} from "@juulsgaard/ts-tools";
+import {computed, Signal} from "@angular/core";
+import {isFunction, isString, parseError} from "@juulsgaard/ts-tools";
+import {CancelledError} from "@juulsgaard/rxjs-tools";
 
 /**
  * A class representing the state of a request
@@ -14,12 +15,20 @@ export abstract class IRequestState implements Subscribable<unknown> {
 
   /** The result of the request, or undefined when unresolved */
   abstract readonly result: Signal<unknown | undefined>;
-  /** Emits true when the request is running */
-  abstract readonly loading: Signal<boolean>;
+
   /** Emits the error if one is thrown by the request. Otherwise undefined */
   abstract readonly error: Signal<Error | undefined>;
+
+  /** Emits true when the request is running */
+  abstract readonly loading: Signal<boolean>;
+  /** Emits true when the request has completed */
+  abstract readonly completed: Signal<boolean>;
   /** Emits true if the request failed */
-  abstract readonly failed: Signal<boolean>;
+  readonly failed: Signal<boolean> = computed(() => this.error() != null);
+  /** Emits true if the request was cancelled before completing */
+  abstract readonly cancelled: Signal<boolean>;
+  /** Emits true if the request completed successfully */
+  abstract readonly succeeded: Signal<boolean>;
 
   /** Cancel a running request */
   abstract cancel(): boolean;
@@ -100,6 +109,12 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
    * Cancel a running request
    * @param error - Optionally provide a custom error to throw when cancelling the request
    */
-  abstract override cancel(error?: string|Error|(() => Error)): boolean;
+  abstract override cancel(error?: CancelErrorSrc): boolean;
+
+  public static CancelError(error: CancelErrorSrc|undefined): Error {
+    const fullError = isString(error) ? new CancelledError(error) : isFunction(error) ? error() : error;
+    return fullError ?? new CancelledError("Request was cancelled");
+  }
 }
 
+export type CancelErrorSrc = string|Error|(() => Error);

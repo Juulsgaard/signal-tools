@@ -22,11 +22,20 @@ export class RequestTracker {
   }
 
   /** Emits true if the current RequestState is loading */
-  readonly loading = computed(() => this._request().loading());
+  readonly loading = computed(() => this.request().loading());
   /** Emits an error if the current RequestState is in an error state */
-  readonly error = computed(() => this._request().error());
+  readonly error = computed(() => this.request().error());
   /** Emits true if the current RequestState has failed */
-  readonly failed = computed(() => this._request().failed());
+  readonly failed = computed(() => this.request().failed());
+  /** Emits true if the current RequestState has completed */
+  readonly completed = computed(() => this.request().completed());
+  /** Emits true if the current RequestState has succeeded */
+  readonly succeeded = computed(() => this.request().succeeded());
+  /** Emits true if the current RequestState was cancelled */
+  readonly cancelled = computed(() => this.request().cancelled());
+
+  /** Emits the result of the current RequestState */
+  readonly result = computed(() => this.request().result());
 
   constructor(request?: IRequestState) {
     this._request = signal(request ?? requestState.empty());
@@ -56,6 +65,9 @@ export class RequestTracker {
 export class ValueRequestTracker<T> extends RequestTracker {
   private readonly _valueRequest: WritableSignal<IValueRequestState<T>>;
   override request: Signal<IValueRequestState<T>>;
+
+  /** Emits the result of the current RequestState */
+  override readonly result = computed(() => this.request().result());
 
   override set current(req: IValueRequestState<T>) {
     this.set(req)

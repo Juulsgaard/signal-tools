@@ -14,7 +14,9 @@ export class StaticRequestState<T> extends IValueRequestState<T> {
 
   readonly loading: Signal<false> = signal(false);
   readonly error: Signal<undefined> = signal(undefined);
-  readonly failed: Signal<false> = signal(false);
+  readonly completed: Signal<true> = signal(true);
+  readonly succeeded: Signal<true> = signal(true);
+  readonly cancelled: Signal<false> = signal(false);
 
   constructor(private readonly value: T) {
     super();

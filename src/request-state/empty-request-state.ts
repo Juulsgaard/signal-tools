@@ -13,7 +13,9 @@ export class EmptyRequestState<T> extends IValueRequestState<T> {
 
   readonly loading: Signal<false> = signal(false);
   readonly error: Signal<undefined> = signal(undefined);
-  readonly failed: Signal<false> = signal(false);
+  readonly completed: Signal<boolean> = signal(true);
+  readonly succeeded: Signal<boolean> = signal(false);
+  readonly cancelled: Signal<boolean> = signal(false);
 
   cancel(): boolean {
     return false;

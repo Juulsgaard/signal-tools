@@ -13,8 +13,10 @@ export class ErrorRequestState<T> extends IValueRequestState<T> {
   readonly result = signal(undefined).asReadonly();
 
   readonly loading: Signal<boolean> = signal(false);
-  readonly error: Signal<Error | undefined>;
-  readonly failed: Signal<boolean> = signal(true);
+  readonly error: Signal<Error>;
+  readonly completed: Signal<boolean> = signal(true);
+  readonly succeeded: Signal<boolean> = signal(false);
+  readonly cancelled: Signal<boolean> = signal(false);
 
   constructor(getError: () => Error) {
     super();
