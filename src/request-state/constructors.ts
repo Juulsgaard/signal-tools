@@ -12,28 +12,12 @@ import {isSubscribable} from "@juulsgaard/rxjs-tools";
 import {isDefined} from "../type-guards";
 
 /**
- * Create a RequestState from a request
- * @param data - The request
+ * Create a RequestState from a request or static value
+ * @param data - The request or value
  * @category RequestState
  */
 function valueRequestState<T>(
-  data: PromiseLike<T> | Subscribable<T>
-): IValueRequestState<T | undefined>;
-/**
- * Create a static value
- * @param data - The value
- * @category RequestState
- */
-function valueRequestState<T>(
-  data: T
-): StaticRequestState<T>;
-/**
- * Create a RequestState from a request
- * @param data - The request
- * @category RequestState
- */
-function valueRequestState<T>(
-  data: PromiseLike<T> | Subscribable<T>|T
+  data: PromiseLike<T> | Subscribable<T> | T
 ): IValueRequestState<T | undefined>;
 /**
  * Create a RequestState from a request
