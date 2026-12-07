@@ -29,11 +29,19 @@ function valueRequestState<T>(
 /**
  * Create a RequestState from a request
  * @param data - The request
+ * @category RequestState
+ */
+function valueRequestState<T>(
+  data: PromiseLike<T> | Subscribable<T>|T
+): IValueRequestState<T | undefined>;
+/**
+ * Create a RequestState from a request
+ * @param data - The request
  * @param defaultValue - A default value for the request state
  * @category RequestState
  */
 function valueRequestState<T>(
-  data: PromiseLike<T> | Subscribable<T>,
+  data: PromiseLike<T> | Subscribable<T> | T,
   defaultValue: NoInfer<T>
 ): IValueRequestState<T>;
 function valueRequestState<T>(
