@@ -2,7 +2,7 @@ import {EMPTY, Observable, throwError} from "rxjs";
 import {Signal, signal} from "@angular/core";
 
 import {IValueRequestState} from "./value-request-state";
-import {ValueObject} from "./request-state";
+import {StateValue} from "./request-state";
 
 /**
  * A RequestState which always emits an error
@@ -12,7 +12,7 @@ export class ErrorRequestState<T> extends IValueRequestState<T> {
 
   readonly request$: Observable<never>;
   readonly value$ = EMPTY;
-  protected readonly state = signal<ValueObject<T>|undefined>(undefined);
+  protected readonly state = signal<StateValue<T>>(undefined);
 
   readonly loading: Signal<boolean> = signal(false);
   readonly error: Signal<Error>;

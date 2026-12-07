@@ -9,6 +9,7 @@ import {IdleRequestState} from "./idle-request-state";
 import {isPromiseLike} from "@juulsgaard/ts-tools";
 import {IValueRequestState} from "./value-request-state";
 import {isSubscribable} from "@juulsgaard/rxjs-tools";
+import {isDefined} from "../type-guards";
 
 /**
  * Create a RequestState from a request
@@ -50,6 +51,7 @@ function valueRequestState<T>(
 ): IValueRequestState<T | undefined> {
   if (isSubscribable(data)) return new AsyncRequestState<T | undefined>(data, defaultValue);
   if (isPromiseLike(data)) return new AsyncRequestState<T | undefined>(data, defaultValue);
+  if (!isDefined(data)) return new IdleRequestState<T|undefined>(undefined);
   return new StaticRequestState<T>(data);
 }
 
