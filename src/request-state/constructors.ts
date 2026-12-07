@@ -18,6 +18,7 @@ import {isSubscribable} from "@juulsgaard/rxjs-tools";
 function valueRequestState<T>(
   data: PromiseLike<T> | Observable<T> | Subscribable<T> | T
 ): IValueRequestState<T> {
+  if (data instanceof IValueRequestState) return data;
   if (isSubscribable(data)) return new AsyncRequestState<T>(data);
   if (isPromiseLike(data)) return new AsyncRequestState<T>(data);
   return new StaticRequestState<T>(data);
