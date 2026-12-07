@@ -28,14 +28,15 @@ export class LoadingRequestState<T> extends IValueRequestState<T> {
 
   cancel(error?: CancelErrorSrc): boolean {
     if (this.completed()) return false;
+
     this._cancelled.set(true);
+    this._loading.set(false);
 
     const fullError = IValueRequestState.CancelError(error);
+    this._error.set(fullError);
+
     this._request$.error(fullError);
     this._value$.complete();
-
-    this._loading.set(false);
-    this._error.set(fullError);
 
     return true;
   }

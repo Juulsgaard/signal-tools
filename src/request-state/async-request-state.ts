@@ -45,17 +45,22 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
   private onError(error: unknown | Error): void {
     if (this.completed()) return;
 
-    const parsed = parseError(error);
-    this._request$.error(parsed);
-
-    this._value$.complete();
-
     this._loading.set(false);
+
+    const parsed = parseError(error);
     this._error.set(parsed);
+
+    this.sub.unsubscribe();
+
+    this._request$.error(parsed);
+    this._value$.complete();
   }
 
   private onValue(value: T) {
     if (this.completed()) return;
+
+    this._loading.set(false);
+    this.state.set({value});
 
     this.sub.unsubscribe();
 
@@ -64,16 +69,12 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
 
     this._value$.next(value);
     this._value$.complete();
-
-    this._loading.set(false);
-    this.state.set({value});
   }
 
   cancel(error?: string | Error | (() => Error)): boolean {
     if (this.completed()) return false;
 
     this._cancelled.set(true);
-    this.sub.unsubscribe();
 
     const fullError = IValueRequestState.CancelError(error);
     this.onError(fullError);

@@ -21,9 +21,9 @@ export class StaticRequestState<T> extends IValueRequestState<T> {
   constructor(value: T) {
     super();
 
+    this.state = signal({value});
     this.request$ = of(value);
     this.value$ = this.request$;
-    this.state = signal({value});
   }
 
   cancel(): boolean {

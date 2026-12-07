@@ -45,13 +45,13 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
   setError(error: Error | string | unknown): void {
     if (this.completed()) return;
 
+    this._loading.set(false);
+
     const parsed = parseError(error);
+    this._error.set(parsed);
 
     this._request$.error(parsed);
     this._value$.complete();
-
-    this._loading.set(false);
-    this._error.set(parsed);
   }
 
   /**
@@ -61,24 +61,25 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
   setValue(value: T) {
     if (this.completed()) return;
 
+    this._loading.set(false);
+    this.state.set({value});
+
     this._request$.next(value);
     this._request$.complete();
 
     this._value$.next(value);
     this._value$.complete();
-
-    this._loading.set(false);
-    this.state.set({value});
   }
 
   cancel(error?: CancelErrorSrc) {
     if (this.completed()) return false;
 
     this._cancelled.set(true);
-    this.onCancel?.();
 
     const fullError = IValueRequestState.CancelError(error);
     this.setError(fullError);
+
+    this.onCancel?.();
 
     return true;
   }

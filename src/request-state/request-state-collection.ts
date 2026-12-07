@@ -3,7 +3,7 @@ import {
 } from "@angular/core";
 import {IValueRequestState} from "./value-request-state";
 import {requestState} from "./constructors";
-import {RequestStateError} from "./request-state";
+import {CancelErrorSrc, RequestStateError} from "./request-state";
 import {Defined} from "@juulsgaard/ts-tools";
 
 export function requestStates<T>(options?: RequestStateCollectionOptions): RequestStateCollection<T> {
@@ -84,5 +84,9 @@ export class RequestStateCollection<T> implements Resource<T|undefined> {
   hasValue(this: T extends undefined ? this : never): this is Resource<Defined<T>>;
   hasValue(): boolean {
     return this._hasValue();
+  }
+
+  cancel(error?: CancelErrorSrc) {
+    return untracked(this.pendingState)?.cancel() ?? false;
   }
 }
