@@ -1,12 +1,11 @@
 import {Observable, Observer, Subscribable, Unsubscribable} from "rxjs";
-import {computed, Resource, ResourceSnapshot, ResourceStatus, Signal} from "@angular/core";
-import {Defined} from "@juulsgaard/ts-tools";
+import {computed, Signal} from "@angular/core";
 
 /**
  * A class representing the state of a request
  * @category RequestState
  */
-export abstract class IRequestState implements Subscribable<unknown>, Promise<unknown>, Resource<unknown> {
+export abstract class IRequestState implements Subscribable<unknown>, Promise<unknown> {
 
   /** The underlying request */
   abstract readonly request$: Observable<unknown>;
@@ -35,22 +34,9 @@ export abstract class IRequestState implements Subscribable<unknown>, Promise<un
   /** Emits true when the request has completed */
   readonly completed: Signal<boolean> = computed(() => this.succeeded() || this.failed());
 
-  //<editor-fold desc="Resource">
-  get isLoading(): Signal<boolean> {
-    return this.loading;
+  get hasValue() {
+    return this.succeeded;
   }
-
-  readonly status: Signal<ResourceStatus> = computed((): ResourceStatus => {
-    if (this.failed()) return 'error';
-    if (this.loading()) return 'loading';
-    if (this.succeeded()) return 'resolved';
-    return 'idle';
-  });
-
-  abstract readonly snapshot: Signal<ResourceSnapshot<unknown>>;
-
-  abstract hasValue(this: IRequestState): this is Resource<unknown>;
-  //</editor-fold>
 
   //<editor-fold desc="Promise">
   /**
@@ -75,9 +61,7 @@ export abstract class IRequestState implements Subscribable<unknown>, Promise<un
    */
   abstract finally(onComplete?: (error?: Error) => void): Promise<unknown>;
 
-  get [Symbol.toStringTag]() {
-    return '[object RequestState]';
-  }
+  abstract readonly [Symbol.toStringTag]: string;
 
   //</editor-fold>
 
@@ -98,11 +82,17 @@ export abstract class IRequestState implements Subscribable<unknown>, Promise<un
 
 
 export class RequestStateError extends Error {
-  constructor(error: Error) {
-    super(error.message, {cause: error.cause});
+  constructor(
+    readonly type: RequestStateErrorType,
+    readonly inner?: Error,
+    message?: string
+  ) {
+    super(message ?? inner?.message);
   }
 }
 
+export type RequestStateErrorType = 'error'|'pending';
+
 export type CancelErrorSrc = string | Error | (() => Error);
 export type ValueObject<T> = { readonly value: T };
-export type StateValue<T> = ValueObject<Defined<T>> | undefined;
+export type StateValue<T> = ValueObject<T> | undefined;

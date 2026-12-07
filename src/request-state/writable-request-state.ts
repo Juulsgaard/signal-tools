@@ -1,10 +1,8 @@
 import {ReplaySubject} from "rxjs";
 import {signal} from "@angular/core";
-import {Defined, parseError} from "@juulsgaard/ts-tools";
+import {parseError} from "@juulsgaard/ts-tools";
 import {CancelErrorSrc, StateValue} from "./request-state";
 import {IValueRequestState} from "./value-request-state";
-import {isDefined} from "../type-guards";
-import {EmptyRequestError} from "../errors/empty-request-error";
 
 /**
  * A manually populated RequestState
@@ -12,10 +10,10 @@ import {EmptyRequestError} from "../errors/empty-request-error";
  */
 export class WritableRequestState<T> extends IValueRequestState<T> {
 
-  private readonly _request$ = new ReplaySubject<Defined<T>>();
+  private readonly _request$ = new ReplaySubject<T>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _value$ = new ReplaySubject<Defined<T>>();
+  private readonly _value$ = new ReplaySubject<T>();
   readonly value$ = this._value$.asObservable();
 
   protected readonly state = signal<StateValue<T>>(undefined);
@@ -29,8 +27,8 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
   private readonly _cancelled = signal(false);
   readonly cancelled = this._cancelled.asReadonly();
 
-  constructor(private readonly onCancel: (() => void)|undefined, defaultValue: T) {
-    super(defaultValue);
+  constructor(private readonly onCancel: (() => void)|undefined) {
+    super();
   }
 
   /**
@@ -62,11 +60,6 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
    */
   setValue(value: T) {
     if (this.completed()) return;
-
-    if (!isDefined(value)) {
-      this.setError(EmptyRequestError.Undefined());
-      return;
-    }
 
     this._request$.next(value);
     this._request$.complete();

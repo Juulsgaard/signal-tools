@@ -3,7 +3,6 @@ import {signal, Signal} from "@angular/core";
 
 import {IValueRequestState} from "./value-request-state";
 import {StateValue} from "./request-state";
-import {Defined} from "@juulsgaard/ts-tools";
 
 /**
  * A RequestState which always returns the same value immediately
@@ -11,16 +10,16 @@ import {Defined} from "@juulsgaard/ts-tools";
  */
 export class StaticRequestState<T> extends IValueRequestState<T> {
 
-  readonly request$: Observable<Defined<T>>;
-  readonly value$: Observable<Defined<T>>;
+  readonly request$: Observable<T>;
+  readonly value$: Observable<T>;
   protected readonly state: Signal<StateValue<T>>;
 
   readonly loading: Signal<false> = signal(false);
   readonly error: Signal<undefined> = signal(undefined);
   readonly cancelled: Signal<false> = signal(false);
 
-  constructor(value: Defined<T>) {
-    super(value);
+  constructor(value: T) {
+    super();
 
     this.request$ = of(value);
     this.value$ = this.request$;

@@ -4,11 +4,15 @@ export class EmptyRequestError extends Error {
     return new EmptyRequestError("Request State observable completed before emitting a value");
   }
 
-  static Undefined(): EmptyRequestError {
-    return new EmptyRequestError("Request State received undefined. Use null instead");
+  static Promise(): EmptyRequestError {
+    return new EmptyRequestError("Promise never returned value");
   }
 
   constructor(message: string) {
     super(message);
+  }
+
+  static Value() {
+    return undefined;
   }
 }

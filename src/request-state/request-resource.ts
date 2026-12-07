@@ -2,7 +2,7 @@ import {IValueRequestState} from "./value-request-state";
 import {Subscribable} from "rxjs";
 import {assertInInjectionContext, effect, Injector, untracked} from "@angular/core";
 import {requestState} from "./constructors";
-import {RequestStateCollection, RequestStateCollectionOptions, requestStates} from "./request-states";
+import {RequestStateCollection, RequestStateCollectionOptions, requestStates} from "./request-state-collection";
 
 export interface RequestResourceOptions<T, TParams> extends RequestStateCollectionOptions {
   params: () => TParams;
@@ -21,6 +21,10 @@ export function requestResource<T, TParams>(options: RequestResourceOptions<T, T
 
   const state = requestStates<T | undefined>(options);
 
+  if (options.defaultValue !== undefined) {
+    state.addState(requestState(options.defaultValue));
+  }
+
   effect(() => {
     const params = options.params();
     const result = untracked(() => options.loader({params}));
@@ -30,7 +34,7 @@ export function requestResource<T, TParams>(options: RequestResourceOptions<T, T
       return;
     }
 
-    const resultState = requestState<T | undefined>(result, options.defaultValue);
+    const resultState = requestState<T | undefined>(result);
     state.addState(resultState);
   }, {injector: options.injector});
 

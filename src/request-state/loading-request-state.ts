@@ -2,7 +2,6 @@ import {ReplaySubject, Subject} from "rxjs";
 import {Signal, signal} from "@angular/core";
 import {CancelErrorSrc, StateValue} from "./request-state";
 import {IValueRequestState} from "./value-request-state";
-import {Defined} from "@juulsgaard/ts-tools";
 
 /**
  * A RequestState which is perpetually loading
@@ -10,10 +9,10 @@ import {Defined} from "@juulsgaard/ts-tools";
  */
 export class LoadingRequestState<T> extends IValueRequestState<T> {
 
-  private readonly _request$ = new ReplaySubject<Defined<T>>();
+  private readonly _request$ = new ReplaySubject<T>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _value$ = new Subject<Defined<T>>();
+  private readonly _value$ = new Subject<T>();
   readonly value$ = this._value$.asObservable();
 
   protected readonly state = signal<StateValue<T>>(undefined);

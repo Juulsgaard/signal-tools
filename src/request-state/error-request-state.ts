@@ -18,9 +18,8 @@ export class ErrorRequestState<T> extends IValueRequestState<T> {
   readonly error: Signal<Error>;
   readonly cancelled: Signal<boolean> = signal(false);
 
-  constructor(getError: () => Error, defaultValue: T) {
-    super(defaultValue);
-
+  constructor(getError: () => Error) {
+    super();
     this.error = signal(getError());
     this.request$ = throwError(getError);
   }

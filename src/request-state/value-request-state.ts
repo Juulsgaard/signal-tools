@@ -1,62 +1,43 @@
 import {first, Observable, Observer, Subscribable, Unsubscribable} from "rxjs";
-import {computed, Resource, ResourceSnapshot, Signal} from "@angular/core";
-import {Defined, isFunction, isString, parseError} from "@juulsgaard/ts-tools";
+import {computed, Signal} from "@angular/core";
+import {isFunction, isString, parseError} from "@juulsgaard/ts-tools";
 import {CancelledError} from "@juulsgaard/rxjs-tools";
 import {CancelErrorSrc, IRequestState, RequestStateError, StateValue} from "./request-state";
+import {EmptyRequestError} from "../errors/empty-request-error";
 
 /**
  * A class representing the state of a request with a known return type
  * @category RequestState
  */
-export abstract class IValueRequestState<T> extends IRequestState implements Subscribable<Defined<T>>, Promise<Defined<T>>, Resource<T> {
+export abstract class IValueRequestState<T> extends IRequestState implements Subscribable<T>, Promise<T> {
 
-  abstract override readonly request$: Observable<Defined<T>>;
-  abstract override readonly value$: Observable<Defined<T>>;
+  abstract override readonly request$: Observable<T>;
+  abstract override readonly value$: Observable<T>;
 
   protected abstract override readonly state: Signal<StateValue<T>>;
 
-  override readonly valueOrDefault: Signal<T> = computed(() => {
+  override readonly valueOrDefault: Signal<T|undefined> = computed(() => {
     const state = this.state();
-    if (state === undefined) return this.defaultValue;
+    if (state === undefined) return undefined;
     return state.value;
   });
 
   override readonly value: Signal<T> = computed(() => {
     const error = this.error();
-    if (error) throw new RequestStateError(error);
-    return this.valueOrDefault();
-  });
+    if (error) throw new RequestStateError('error', error, 'Request State is in failed state');
 
-  constructor(readonly defaultValue: T) {
-    super();
-  }
+    const state = this.state();
+    if (state === undefined) throw new RequestStateError('pending', error, 'Request State is pending');
+    return state.value;
+  });
 
   override subscribe(observer: Partial<Observer<T>>): Unsubscribable {
     return this.request$.subscribe(observer);
   }
 
-  readonly snapshot: Signal<ResourceSnapshot<T>> = computed((): ResourceSnapshot<T> => {
-    const status = this.status();
-
-    if (status === 'error') {
-      return {status: 'error', error: this.error()!};
-    }
-
-    return {status, value: this.value()}
-  });
-
-  private readonly _hasValue = computed(() => {
-    if (!this.succeeded()) return false;
-    return this.valueOrDefault() !== undefined;
-  });
-
-  override hasValue(): this is Resource<Defined<T>> {
-    return this._hasValue();
-  }
-
   //<editor-fold desc="Promise">
-  then<TResult = Defined<T>, TError = never>(
-    onValue?: (value: Defined<T>) => TResult | PromiseLike<TResult>,
+  then<TResult = T, TError = never>(
+    onValue?: (value: T) => TResult | PromiseLike<TResult>,
     onError?: (error: Error) => TError | PromiseLike<TError>
   ): Promise<TResult | TError> {
     return new Promise<TResult | TError>((resolve, reject) => {
@@ -83,17 +64,29 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
           } catch (e) {
             reject(parseError(e));
           }
+        },
+        complete: () => {
+          try {
+            const error = EmptyRequestError.Promise();
+            if (onError) {
+              resolve(onError(error));
+            } else {
+              reject(error);
+            }
+          } catch (e) {
+            reject(parseError(e));
+          }
         }
       });
     });
   }
 
-  catch<TError = never>(onError?: (error: Error) => TError | PromiseLike<TError>): Promise<Defined<T> | TError> {
+  catch<TError = never>(onError?: (error: Error) => TError | PromiseLike<TError>): Promise<T | TError> {
     return this.then(undefined, onError);
   }
 
-  finally(onComplete: (error?: Error) => void): Promise<Defined<T>> {
-    return new Promise<Defined<T>>((resolve, reject) => {
+  finally(onComplete: (error?: Error) => void): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
       this.request$.pipe(first()).subscribe({
         next: v => {
           try {
@@ -116,7 +109,7 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
     });
   }
 
-  override get [Symbol.toStringTag](): string {
+  get [Symbol.toStringTag](): string {
     return '[object ValueRequestState]';
   }
 

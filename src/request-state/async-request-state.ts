@@ -1,11 +1,10 @@
 import {from, ReplaySubject, Subscribable, Unsubscribable} from "rxjs";
 import {signal} from "@angular/core";
-import {Defined, parseError} from "@juulsgaard/ts-tools";
+import {parseError} from "@juulsgaard/ts-tools";
 import {IValueRequestState} from "./value-request-state";
 import {StateValue} from "./request-state";
 import {isSubscribable} from "@juulsgaard/rxjs-tools";
 import {EmptyRequestError} from "../errors/empty-request-error";
-import {isDefined} from "../type-guards";
 
 /**
  * A RequestState representing a pending async action
@@ -13,10 +12,10 @@ import {isDefined} from "../type-guards";
  */
 export class AsyncRequestState<T> extends IValueRequestState<T> {
 
-  private readonly _request$ = new ReplaySubject<Defined<T>>();
+  private readonly _request$ = new ReplaySubject<T>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _value$ = new ReplaySubject<Defined<T>>();
+  private readonly _value$ = new ReplaySubject<T>();
   readonly value$ = this._value$.asObservable();
 
   protected readonly state = signal<StateValue<T>>(undefined);
@@ -32,9 +31,8 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
 
   private readonly sub: Unsubscribable;
 
-  constructor(request: PromiseLike<T> | Subscribable<T>, defaultValue: T) {
-    super(defaultValue);
-
+  constructor(request: PromiseLike<T> | Subscribable<T>) {
+    super();
     const request$ = isSubscribable(request) ? request : from(request);
 
     this.sub = request$.subscribe({
@@ -58,11 +56,6 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
 
   private onValue(value: T) {
     if (this.completed()) return;
-
-    if (!isDefined(value)) {
-      this.onError(EmptyRequestError.Undefined())
-      return;
-    }
 
     this.sub.unsubscribe();
 

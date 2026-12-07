@@ -3,13 +3,12 @@ import {
 } from "@angular/core";
 import {IValueRequestState} from "./value-request-state";
 import {requestState} from "./constructors";
+import {RequestStateError} from "./request-state";
+import {Defined} from "@juulsgaard/ts-tools";
 
-export function requestStates<T>(options: FullRequestStateCollectionOptions<T>): RequestStateCollection<T>;
-export function requestStates<T>(options?: RequestStateCollectionOptions): RequestStateCollection<T|undefined>;
-export function requestStates<T>(options?: RequestStateCollectionOptions|FullRequestStateCollectionOptions<T>): RequestStateCollection<T|undefined> {
+export function requestStates<T>(options?: RequestStateCollectionOptions): RequestStateCollection<T> {
   options ??= {};
-  const defaultValue = 'defaultValue' in options ? options.defaultValue : undefined;
-  return new RequestStateCollection<T|undefined>(defaultValue, options);
+  return new RequestStateCollection<T>(options);
 }
 
 export interface RequestStateCollectionOptions {
@@ -17,11 +16,7 @@ export interface RequestStateCollectionOptions {
   cancelPending?: boolean;
 }
 
-export interface FullRequestStateCollectionOptions<T> extends RequestStateCollectionOptions {
-  defaultValue: NoInfer<T>;
-}
-
-export class RequestStateCollection<T> implements Resource<T> {
+export class RequestStateCollection<T> implements Resource<T|undefined> {
 
   private readonly stableState: WritableSignal<IValueRequestState<T>>;
   private readonly pendingState: WritableSignal<IValueRequestState<T> | undefined> = signal(undefined);
@@ -38,11 +33,16 @@ export class RequestStateCollection<T> implements Resource<T> {
   readonly failed: Signal<boolean> = computed(() => this.error() !== undefined);
 
   readonly succeeded: Signal<boolean> = computed(() => this.state().succeeded());
-  readonly valueOrDefault: Signal<T> = computed(() => this.state().valueOrDefault());
-  readonly value: Signal<T> = computed(() => this.state().value());
+  readonly valueOrDefault: Signal<T|undefined> = computed(() => this.state().valueOrDefault());
 
-  constructor(defaultValue: T, private readonly options: RequestStateCollectionOptions) {
-    this.stableState = signal(requestState.idle(defaultValue));
+  readonly value: Signal<T|undefined> = computed(() => {
+    const error = this.error();
+    if (error) throw new RequestStateError('error', error, 'Request State is in failed state');
+    return this.valueOrDefault();
+  });
+
+  constructor(private readonly options: RequestStateCollectionOptions) {
+    this.stableState = signal(requestState.idle<T>());
   }
 
   public addState(state: IValueRequestState<T>) {
@@ -66,14 +66,14 @@ export class RequestStateCollection<T> implements Resource<T> {
     return 'idle';
   });
 
-  readonly snapshot: Signal<ResourceSnapshot<T>> = computed((): ResourceSnapshot<T> => {
+  readonly snapshot: Signal<ResourceSnapshot<T|undefined>> = computed((): ResourceSnapshot<T|undefined> => {
     const status = this.status();
 
     if (status === 'error') {
       return {status: 'error', error: this.error()!};
     }
 
-    return {status, value: this.value()}
+    return {status, value: this.valueOrDefault()}
   });
 
   private readonly _hasValue = computed(() => {
@@ -81,7 +81,8 @@ export class RequestStateCollection<T> implements Resource<T> {
     return this.valueOrDefault() !== undefined;
   });
 
-  hasValue(): this is RequestStateCollection<Exclude<T, undefined>> {
+  hasValue(this: T extends undefined ? this : never): this is Resource<Defined<T>>;
+  hasValue(): boolean {
     return this._hasValue();
   }
 }

@@ -1,4 +1,4 @@
-import {delay, of, Subscribable} from "rxjs";
+import {delay, Observable, of, Subscribable} from "rxjs";
 import {IRequestState} from "./request-state";
 import {WritableRequestState} from "./writable-request-state";
 import {AsyncRequestState} from "./async-request-state";
@@ -9,7 +9,6 @@ import {IdleRequestState} from "./idle-request-state";
 import {isPromiseLike} from "@juulsgaard/ts-tools";
 import {IValueRequestState} from "./value-request-state";
 import {isSubscribable} from "@juulsgaard/rxjs-tools";
-import {isDefined} from "../type-guards";
 
 /**
  * Create a RequestState from a request or static value
@@ -17,25 +16,10 @@ import {isDefined} from "../type-guards";
  * @category RequestState
  */
 function valueRequestState<T>(
-  data: PromiseLike<T> | Subscribable<T> | T
-): IValueRequestState<T | undefined>;
-/**
- * Create a RequestState from a request
- * @param data - The request
- * @param defaultValue - A default value for the request state
- * @category RequestState
- */
-function valueRequestState<T>(
-  data: PromiseLike<T> | Subscribable<T> | T,
-  defaultValue: NoInfer<T>
-): IValueRequestState<T>;
-function valueRequestState<T>(
-  data: T | PromiseLike<T> | Subscribable<T>,
-  defaultValue?: NoInfer<T>
-): IValueRequestState<T | undefined> {
-  if (isSubscribable(data)) return new AsyncRequestState<T | undefined>(data, defaultValue);
-  if (isPromiseLike(data)) return new AsyncRequestState<T | undefined>(data, defaultValue);
-  if (!isDefined(data)) return new IdleRequestState<T|undefined>(undefined);
+  data: PromiseLike<T> | Observable<T> | Subscribable<T> | T
+): IValueRequestState<T> {
+  if (isSubscribable(data)) return new AsyncRequestState<T>(data);
+  if (isPromiseLike(data)) return new AsyncRequestState<T>(data);
   return new StaticRequestState<T>(data);
 }
 
@@ -43,55 +27,47 @@ function valueRequestState<T>(
 function errorRequestState(error: Error | (() => Error), defaultValue?: unknown): IRequestState;
 function errorRequestState<T>(
   error: Error | (() => Error)
-): IValueRequestState<T|undefined>;
+): IValueRequestState<T>;
 function errorRequestState<T>(
   error: Error | (() => Error)
-): IValueRequestState<T|undefined> {
-  return new ErrorRequestState<T|undefined>(error instanceof Error ? () => error : error, undefined);
+): IValueRequestState<T> {
+  return new ErrorRequestState<T>(error instanceof Error ? () => error : error);
 }
 
 
 function loadingRequestState(): IRequestState;
-function loadingRequestState<T>(): IValueRequestState<T|undefined>;
+function loadingRequestState<T>(): IValueRequestState<T>;
 function loadingRequestState(duration: number): IRequestState;
-function loadingRequestState<T>(duration: number, value: T): IValueRequestState<T|undefined>;
-function loadingRequestState<T>(duration?: number, value?: T): IRequestState | IValueRequestState<T|undefined> {
-  if (duration === undefined) return new LoadingRequestState<T|undefined>(undefined);
+function loadingRequestState<T>(duration: number, value: T): IValueRequestState<T>;
+function loadingRequestState<T>(duration?: number, value?: T): IRequestState | IValueRequestState<T> {
+  if (duration === undefined) return new LoadingRequestState<T>();
   return valueRequestState(of(value).pipe(delay(duration)));
 }
 
 function idleRequestState(): IRequestState;
-function idleRequestState<T>(): IValueRequestState<T|undefined>;
-function idleRequestState<T>(defaultValue: T): IValueRequestState<T>;
-function idleRequestState<T>(defaultValue?: T): IValueRequestState<T|undefined> {
-  return new IdleRequestState<T|undefined>(defaultValue);
+function idleRequestState<T>(): IValueRequestState<T>;
+function idleRequestState<T>(): IValueRequestState<T> {
+  return new IdleRequestState<T>();
 }
 
 interface WritableRequestStateOptions<T> {
   onCancel?: () => void;
-  defaultValue?: NoInfer<T>;
 }
 
-function writableRequestState<T>(options: WritableRequestStateOptions<T> & {defaultValue: NoInfer<T>}): WritableRequestState<T>;
-function writableRequestState<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T|undefined>;
-function writableRequestState<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T|undefined> {
-  return new WritableRequestState<T|undefined>(options?.onCancel, options?.defaultValue);
+function writableRequestState<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T>;
+function writableRequestState<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T> {
+  return new WritableRequestState<T>(options?.onCancel);
 }
 
 /** @category RequestState */
 interface AltConstructors {
+
   /**
    * Create a writable RequestState
    * @param options - Options for the request state
    * @category RequestState
    */
-  writable<T>(options: WritableRequestStateOptions<T> & {defaultValue: NoInfer<T>}): WritableRequestState<T>;
-  /**
-   * Create a writable RequestState
-   * @param options - Options for the request state
-   * @category RequestState
-   */
-  writable<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T|undefined>;
+  writable<T>(options?: WritableRequestStateOptions<T>): WritableRequestState<T>;
 
   /**
    * Create a RequestState emitting an error
@@ -105,7 +81,7 @@ interface AltConstructors {
    * @param error - The error to emit
    * @category RequestState
    */
-  error<T>(error: Error | (() => Error)): IValueRequestState<T|undefined>;
+  error<T>(error: Error | (() => Error)): IValueRequestState<T>;
 
 
   /**
@@ -118,7 +94,7 @@ interface AltConstructors {
    * Create a typed RequestState which is always loading
    * @category RequestState
    */
-  loading<T>(): IValueRequestState<T|undefined>;
+  loading<T>(): IValueRequestState<T>;
 
   /**
    * Create a RequestState that resolves after an amount of time
@@ -133,7 +109,7 @@ interface AltConstructors {
    * @param value - The value to resolve with after the delay
    * @category RequestState
    */
-  loading<T>(duration: number, value: T): IValueRequestState<T|undefined>;
+  loading<T>(duration: number, value: T): IValueRequestState<T>;
 
   /**
    * Create an empty RequestState
@@ -145,7 +121,7 @@ interface AltConstructors {
    * Create a typed empty RequestState
    * @category RequestState
    */
-  idle<T>(): IValueRequestState<T|undefined>;
+  idle<T>(): IValueRequestState<T>;
 
   /**
    * Create a typed empty RequestState

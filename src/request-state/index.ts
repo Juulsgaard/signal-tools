@@ -8,6 +8,6 @@ export {ErrorRequestState} from './error-request-state';
 export {LoadingRequestState} from './loading-request-state';
 export {StaticRequestState} from './static-request-state';
 export {WritableRequestState} from './writable-request-state';
-export {RequestStateCollection, requestStates} from './request-states';
+export {RequestStateCollection, requestStates} from './request-state-collection';
 export {requestResource} from './request-resource';
 export {IValueRequestState} from "./value-request-state";
