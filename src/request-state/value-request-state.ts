@@ -41,8 +41,11 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
     onError?: (error: Error) => TError | PromiseLike<TError>
   ): Promise<TResult | TError> {
     return new Promise<TResult | TError>((resolve, reject) => {
+      let emitted = false;
       this.request$.pipe(first()).subscribe({
         next: v => {
+          if (emitted) return;
+          emitted = true;
           try {
             if (onValue) {
               resolve(onValue(v));
@@ -54,6 +57,8 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
           }
         },
         error: e => {
+          if (emitted) return;
+          emitted = true;
           try {
             const error = parseError(e);
             if (onError) {
@@ -66,6 +71,7 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
           }
         },
         complete: () => {
+          if (emitted) return;
           try {
             const error = EmptyRequestError.Promise();
             if (onError) {
@@ -87,8 +93,11 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
 
   finally(onComplete: (error?: Error) => void): Promise<T> {
     return new Promise<T>((resolve, reject) => {
+      let emitted = false;
       this.request$.pipe(first()).subscribe({
         next: v => {
+          if (emitted) return;
+          emitted = true;
           try {
             onComplete();
             resolve(v);
@@ -97,6 +106,8 @@ export abstract class IValueRequestState<T> extends IRequestState implements Sub
           }
         },
         error: e => {
+          if (emitted) return;
+          emitted = true;
           try {
             const error = parseError(e);
             onComplete(error);
