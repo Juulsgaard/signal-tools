@@ -2,7 +2,7 @@ import {assertInInjectionContext, DestroyRef, inject, Injector, signal, Signal} 
 import {toSignal} from "@angular/core/rxjs-interop";
 import {ILoadingState, IValueLoadingState} from "@juulsgaard/rxjs-tools";
 import {Subscribable} from "rxjs";
-import {Mutable, parseError} from "@juulsgaard/ts-tools";
+import {isPromiseLike, Mutable, parseError} from "@juulsgaard/ts-tools";
 
 interface LoadingSignalProps {
   /** The current error state */
@@ -42,7 +42,9 @@ export function loadingSignal<T>(value: Signal<T | undefined>, options?: CreateL
   const loadingSignal = value as InternalLoadingSignal<T>;
   loadingSignal.loading = options?.loading ?? signal(false);
   loadingSignal.error = options?.error ?? signal(undefined);
-  loadingSignal.dispose = options?.dispose ?? (() => undefined);
+  loadingSignal.dispose = options?.dispose ?? (
+    () => undefined
+  );
   return loadingSignal;
 }
 
@@ -85,7 +87,7 @@ export function toLoadingSignal<T>(
   options?: LoadingSignalOptions
 ): LoadingSignal<T>;
 export function toLoadingSignal<T>(
-  loadingState: IValueLoadingState<T> | Subscribable<T> | Promise<T>,
+  loadingState: IValueLoadingState<T> | Subscribable<T> | PromiseLike<T>,
   options?: LoadingSignalOptions
 ): LoadingSignal<T> {
 
@@ -97,7 +99,7 @@ export function toLoadingSignal<T>(
 
   if (loadingState instanceof ILoadingState) {
     state = fromLoadingState(loadingState);
-  } else if (loadingState instanceof Promise) {
+  } else if (isPromiseLike(loadingState)) {
     state = fromPromise(loadingState);
   } else {
     state = fromObservable(loadingState);
@@ -136,13 +138,21 @@ function fromObservable<T>(value$: Subscribable<T>): LoadingSignal<T> {
   return loadingSignal(value, {loading, error, dispose: () => sub.unsubscribe()});
 }
 
-function fromPromise<T>(promise: Promise<T>): LoadingSignal<T> {
+function fromPromise<T>(promise: PromiseLike<T>): LoadingSignal<T> {
   const value = signal<T | undefined>(undefined);
   const loading = signal(true);
   const error = signal<Error | undefined>(undefined);
 
-  promise.then(val => value.set(val), err => error.set(parseError(err)));
-  promise.finally(() => loading.set(false));
+  promise.then(
+    val => {
+      value.set(val);
+      loading.set(false);
+    },
+    err => {
+      error.set(parseError(err));
+      loading.set(false);
+    }
+  );
 
   return loadingSignal(value, {loading, error});
 }

@@ -1,6 +1,8 @@
 import {EMPTY, Observable, throwError} from "rxjs";
 import {Signal, signal} from "@angular/core";
-import {IValueRequestState} from "./request-state";
+
+import {IValueRequestState} from "./value-request-state";
+import {RequestStateValue} from "./request-state";
 
 /**
  * A RequestState which always emits an error
@@ -9,17 +11,15 @@ import {IValueRequestState} from "./request-state";
 export class ErrorRequestState<T> extends IValueRequestState<T> {
 
   readonly request$: Observable<never>;
-  readonly result$ = EMPTY;
-  readonly result = signal(undefined).asReadonly();
+  readonly value$ = EMPTY;
+  protected readonly state = signal<RequestStateValue<T>|undefined>(undefined);
 
   readonly loading: Signal<boolean> = signal(false);
   readonly error: Signal<Error>;
-  readonly completed: Signal<boolean> = signal(true);
-  readonly succeeded: Signal<boolean> = signal(false);
   readonly cancelled: Signal<boolean> = signal(false);
 
-  constructor(getError: () => Error) {
-    super();
+  constructor(getError: () => Error, defaultValue: T) {
+    super(defaultValue);
 
     this.error = signal(getError());
     this.request$ = throwError(getError);

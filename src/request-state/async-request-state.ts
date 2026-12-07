@@ -1,7 +1,9 @@
-import {from, isObservable, Observable, ReplaySubject, Subscription, take} from "rxjs";
+import {from, ReplaySubject, Subscribable, Unsubscribable} from "rxjs";
 import {signal} from "@angular/core";
 import {parseError} from "@juulsgaard/ts-tools";
-import {IValueRequestState} from "./request-state";
+import {IValueRequestState} from "./value-request-state";
+import {RequestStateValue} from "./request-state";
+import {isSubscribable} from "@juulsgaard/rxjs-tools";
 
 /**
  * A RequestState representing a pending async action
@@ -12,17 +14,10 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
   private readonly _request$ = new ReplaySubject<T>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _result$ = new ReplaySubject<T>();
-  readonly result$ = this._result$.asObservable();
+  private readonly _value$ = new ReplaySubject<T>();
+  readonly value$ = this._value$.asObservable();
 
-  private readonly _completed = signal(false);
-  readonly completed = this._completed.asReadonly();
-
-  private readonly _succeeded = signal(false);
-  readonly succeeded = this._succeeded.asReadonly();
-
-  private readonly _result = signal<T | undefined>(undefined);
-  readonly result = this._result.asReadonly();
+  protected readonly state = signal<RequestStateValue<T>|undefined>(undefined);
 
   private readonly _loading = signal(true);
   readonly loading = this._loading.asReadonly();
@@ -33,28 +28,27 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
   private readonly _cancelled = signal(false);
   readonly cancelled = this._cancelled.asReadonly();
 
-  private readonly sub: Subscription;
+  private readonly sub: Unsubscribable;
 
-  constructor(request: Promise<T> | Observable<T>) {
-    super();
+  constructor(request: PromiseLike<T> | Subscribable<T>, defaultValue: T) {
+    super(defaultValue);
 
-    const request$ = isObservable(request) ? request.pipe(take(1)) : from(request);
+    const request$ = isSubscribable(request) ? request : from(request);
 
     this.sub = request$.subscribe({
       next: x => this.onValue(x),
       error: x => this.onError(x),
-      complete: () => this.onCompleted()
+      complete: () => this.onError(new EmptyRequestError())
     });
   }
 
   private onError(error: unknown | Error): void {
     if (this.completed()) return;
-    this._completed.set(true);
 
     const parsed = parseError(error);
     this._request$.error(parsed);
 
-    this._result$.complete();
+    this._value$.complete();
 
     this._loading.set(false);
     this._error.set(parsed);
@@ -62,26 +56,17 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
 
   private onValue(value: T) {
     if (this.completed()) return;
-    this._completed.set(true);
+
+    this.sub.unsubscribe();
 
     this._request$.next(value);
     this._request$.complete();
 
-    this._result$.next(value);
-    this._result$.complete();
+    this._value$.next(value);
+    this._value$.complete();
 
-    this._succeeded.set(true);
     this._loading.set(false);
-    this._result.set(value);
-  }
-
-  private onCompleted() {
-    if (this.completed()) return;
-    this._completed.set(true);
-
-    this._request$.complete();
-    this._result$.complete();
-    this._loading.set(false);
+    this.state.set({value});
   }
 
   cancel(error?: string | Error | (() => Error)): boolean {
@@ -94,5 +79,11 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
     this.onError(fullError);
 
     return true;
+  }
+}
+
+export class EmptyRequestError extends Error {
+  constructor() {
+    super("Request State observable completed before emitting a value");
   }
 }

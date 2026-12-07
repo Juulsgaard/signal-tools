@@ -1,7 +1,8 @@
 import {ReplaySubject} from "rxjs";
 import {signal} from "@angular/core";
 import {parseError} from "@juulsgaard/ts-tools";
-import {CancelErrorSrc, IValueRequestState} from "./request-state";
+import {CancelErrorSrc, RequestStateValue} from "./request-state";
+import {IValueRequestState} from "./value-request-state";
 
 /**
  * A manually populated RequestState
@@ -9,20 +10,13 @@ import {CancelErrorSrc, IValueRequestState} from "./request-state";
  */
 export class WritableRequestState<T> extends IValueRequestState<T> {
 
-  private readonly _completed = signal(false);
-  readonly completed = this._completed.asReadonly();
-
-  private readonly _succeeded = signal(false);
-  readonly succeeded = this._succeeded.asReadonly();
-
   private readonly _request$ = new ReplaySubject<T>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _result$ = new ReplaySubject<T>();
-  readonly result$ = this._result$.asObservable();
+  private readonly _value$ = new ReplaySubject<T>();
+  readonly value$ = this._value$.asObservable();
 
-  private readonly _result = signal<T | undefined>(undefined);
-  readonly result = this._result.asReadonly();
+  protected readonly state = signal<RequestStateValue<T>|undefined>(undefined);
 
   private readonly _loading = signal(true);
   readonly loading = this._loading.asReadonly();
@@ -33,8 +27,8 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
   private readonly _cancelled = signal(false);
   readonly cancelled = this._cancelled.asReadonly();
 
-  constructor(private readonly onCancel?: () => void) {
-    super();
+  constructor(private readonly onCancel: (() => void)|undefined, defaultValue: T) {
+    super(defaultValue);
   }
 
   /**
@@ -50,12 +44,11 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
    */
   setError(error: Error | string | unknown): void {
     if (this.completed()) return;
-    this._completed.set(true);
 
     const parsed = parseError(error);
 
     this._request$.error(parsed);
-    this._result$.complete();
+    this._value$.complete();
 
     this._loading.set(false);
     this._error.set(parsed);
@@ -67,17 +60,15 @@ export class WritableRequestState<T> extends IValueRequestState<T> {
    */
   setValue(value: T) {
     if (this.completed()) return;
-    this._completed.set(true);
 
     this._request$.next(value);
     this._request$.complete();
 
-    this._result$.next(value);
-    this._result$.complete();
+    this._value$.next(value);
+    this._value$.complete();
 
     this._loading.set(false);
-    this._result.set(value);
-    this._succeeded.set(true);
+    this.state.set({value});
   }
 
   cancel(error?: CancelErrorSrc) {
