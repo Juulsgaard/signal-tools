@@ -1,9 +1,11 @@
 import {from, ReplaySubject, Subscribable, Unsubscribable} from "rxjs";
 import {signal} from "@angular/core";
-import {parseError} from "@juulsgaard/ts-tools";
+import {Defined, parseError} from "@juulsgaard/ts-tools";
 import {IValueRequestState} from "./value-request-state";
-import {RequestStateValue} from "./request-state";
+import {StateValue} from "./request-state";
 import {isSubscribable} from "@juulsgaard/rxjs-tools";
+import {EmptyRequestError} from "../errors/empty-request-error";
+import {isDefined} from "../type-guards";
 
 /**
  * A RequestState representing a pending async action
@@ -11,13 +13,13 @@ import {isSubscribable} from "@juulsgaard/rxjs-tools";
  */
 export class AsyncRequestState<T> extends IValueRequestState<T> {
 
-  private readonly _request$ = new ReplaySubject<T>();
+  private readonly _request$ = new ReplaySubject<Defined<T>>();
   readonly request$ = this._request$.asObservable();
 
-  private readonly _value$ = new ReplaySubject<T>();
+  private readonly _value$ = new ReplaySubject<Defined<T>>();
   readonly value$ = this._value$.asObservable();
 
-  protected readonly state = signal<RequestStateValue<T>|undefined>(undefined);
+  protected readonly state = signal<StateValue<T>>(undefined);
 
   private readonly _loading = signal(true);
   readonly loading = this._loading.asReadonly();
@@ -38,7 +40,7 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
     this.sub = request$.subscribe({
       next: x => this.onValue(x),
       error: x => this.onError(x),
-      complete: () => this.onError(new EmptyRequestError())
+      complete: () => this.onError(EmptyRequestError.Observable())
     });
   }
 
@@ -56,6 +58,11 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
 
   private onValue(value: T) {
     if (this.completed()) return;
+
+    if (!isDefined(value)) {
+      this.onError(EmptyRequestError.Undefined())
+      return;
+    }
 
     this.sub.unsubscribe();
 
@@ -82,8 +89,3 @@ export class AsyncRequestState<T> extends IValueRequestState<T> {
   }
 }
 
-export class EmptyRequestError extends Error {
-  constructor() {
-    super("Request State observable completed before emitting a value");
-  }
-}

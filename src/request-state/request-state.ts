@@ -1,5 +1,6 @@
 import {Observable, Observer, Subscribable, Unsubscribable} from "rxjs";
 import {computed, Resource, ResourceSnapshot, ResourceStatus, Signal} from "@angular/core";
+import {Defined} from "@juulsgaard/ts-tools";
 
 /**
  * A class representing the state of a request
@@ -12,7 +13,7 @@ export abstract class IRequestState implements Subscribable<unknown>, Promise<un
   /** The result of the request */
   abstract readonly value$: Observable<unknown>;
 
-  protected abstract readonly state: Signal<RequestStateValue<unknown> | undefined>;
+  protected abstract readonly state: Signal<StateValue<unknown>>;
 
   /** The result of the request, or default value if not completed */
   abstract readonly valueOrDefault: Signal<unknown>;
@@ -48,7 +49,7 @@ export abstract class IRequestState implements Subscribable<unknown>, Promise<un
 
   abstract readonly snapshot: Signal<ResourceSnapshot<unknown>>;
 
-  abstract hasValue(this: IRequestState): this is IRequestState;
+  abstract hasValue(this: IRequestState): this is Resource<unknown>;
   //</editor-fold>
 
   //<editor-fold desc="Promise">
@@ -102,5 +103,6 @@ export class RequestStateError extends Error {
   }
 }
 
-export type RequestStateValue<T> = { readonly value: T };
 export type CancelErrorSrc = string | Error | (() => Error);
+export type ValueObject<T> = { readonly value: T };
+export type StateValue<T> = ValueObject<Defined<T>> | undefined;

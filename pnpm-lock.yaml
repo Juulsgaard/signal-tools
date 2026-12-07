@@ -175,10 +175,10 @@ importers:
         version: 22.2.0(rxjs@7.8.2)
       '@juulsgaard/rxjs-tools':
         specifier: 1.10.0
-        version: 1.10.0(@juulsgaard/ts-tools@1.9.2(typescript@6.0.3))(rxjs@7.8.2)(typescript@6.0.3)
+        version: 1.10.0(@juulsgaard/ts-tools@1.9.3(typescript@6.0.3))(rxjs@7.8.2)(typescript@6.0.3)
       '@juulsgaard/ts-tools':
-        specifier: 1.9.2
-        version: 1.9.2(typescript@6.0.3)
+        specifier: 1.9.3
+        version: 1.9.3(typescript@6.0.3)
       '@types/jest':
         specifier: ^30.0.0
         version: 30.0.0
@@ -708,8 +708,8 @@ packages:
       rxjs: ^7.8.2
       typescript: ~6.0.3
 
-  '@juulsgaard/ts-tools@1.9.2':
-    resolution: {integrity: sha512-ktupHZHmJqeKUvN+gZlsIga77KccJ8dLbKr0v/EyxSjDp+KgpxvDzdGtatMpjk+CAhwZIxMPg7ognuzhEby0qA==}
+  '@juulsgaard/ts-tools@1.9.3':
+    resolution: {integrity: sha512-qb8bf/eOKyUbFcMEmccPTrvsreY9Syq5H8OEH8ITV96IAo+H3IKq8BXUuMNa2IsJpGMicnd+VrhlMr1yRURC7w==}
     peerDependencies:
       typescript: ~6.0.0
 
@@ -2777,13 +2777,13 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@juulsgaard/rxjs-tools@1.10.0(@juulsgaard/ts-tools@1.9.2(typescript@6.0.3))(rxjs@7.8.2)(typescript@6.0.3)':
+  '@juulsgaard/rxjs-tools@1.10.0(@juulsgaard/ts-tools@1.9.3(typescript@6.0.3))(rxjs@7.8.2)(typescript@6.0.3)':
     dependencies:
-      '@juulsgaard/ts-tools': 1.9.2(typescript@6.0.3)
+      '@juulsgaard/ts-tools': 1.9.3(typescript@6.0.3)
       rxjs: 7.8.2
       typescript: 6.0.3
 
-  '@juulsgaard/ts-tools@1.9.2(typescript@6.0.3)':
+  '@juulsgaard/ts-tools@1.9.3(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
 
